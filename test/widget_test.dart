@@ -27,4 +27,32 @@ void main() {
     expect(find.text('0'), findsNothing);
     expect(find.text('1'), findsOneWidget);
   });
+
+  testWidgets('Course content can scroll in a short viewport', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(640, 320));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(MyApp());
+    final scrollable = tester.state<ScrollableState>(find.byType(Scrollable));
+    expect(scrollable.position.maxScrollExtent, greaterThan(0));
+    await tester.drag(
+        find.byType(SingleChildScrollView), const Offset(0, -240));
+    await tester.pumpAndSettle();
+
+    expect(scrollable.position.pixels, greaterThan(0));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Course content stays centered when it fits', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1100));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(MyApp());
+    final scroll = find.byType(SingleChildScrollView);
+    final body = find.ancestor(of: scroll, matching: find.byType(SafeArea));
+
+    expect(
+        tester.getSize(scroll).height, lessThan(tester.getSize(body).height));
+    expect(tester.getCenter(scroll).dy, closeTo(tester.getCenter(body).dy, 1));
+  });
 }
